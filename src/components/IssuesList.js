@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { baseApi } from '../constants/baseApi';
+import Loader from './common/Loader';
 
 const useDebounce = (value, delay=500) => {
   const [debouncedValue, setDebouncedValue] = useState(value);
@@ -89,9 +90,8 @@ const IssuesList = () => {
     }
   };
 
-  if (loading && issues.length === 0) {
-    return <div className="text-center py-12">Loading issues...</div>;
-  }
+
+ 
 
   return (
     <div className="space-y-6">
@@ -158,7 +158,7 @@ const IssuesList = () => {
         </div>
       </div>
 
-      <div className="card overflow-hidden">
+  {loading ? <Loader /> :    <div className="card overflow-hidden">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
@@ -221,7 +221,7 @@ const IssuesList = () => {
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
 
       {pagination.total > pagination.limit && (
         <div className="flex justify-center space-x-2">

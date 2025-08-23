@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import Loader from './common/Loader';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -12,15 +13,10 @@ const Register = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   
-  const { register, user, loading: authLoading } = useAuth();
+  const { register } = useAuth();
   const navigate = useNavigate();
 
-  // Redirect if user is already logged in
-  useEffect(() => {
-    if (user && !authLoading) {
-      navigate('/');
-    }
-  }, [user, authLoading, navigate]);
+
 
   const handleChange = (e) => {
     setFormData({
@@ -62,17 +58,7 @@ const Register = () => {
     setLoading(false);
   };
 
-  // Show loading spinner while checking authentication
-  if (authLoading) {
-    return (
-      <div className="max-w-md mx-auto">
-        <div className="card p-8 text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Checking authentication...</p>
-        </div>
-      </div>
-    );
-  }
+
 
   return (
     <div className="max-w-md mx-auto">
