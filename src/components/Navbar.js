@@ -22,18 +22,7 @@ const Navbar = () => {
           <div className="flex items-center space-x-4">
             {user ? (
               <>
-                <Link 
-                  to="/" 
-                  className="text-gray-600 hover:text-blue-600 transition-colors"
-                >
-                  Issues
-                </Link>
-                <Link 
-                  to="/create" 
-                  className="btn-primary"
-                >
-                  Create Issue
-                </Link>
+               
                 <div className="flex items-center space-x-2">
                   <span className="text-gray-600">Welcome, {user.name}</span>
                   <button 

@@ -15,23 +15,71 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const refreshAccessToken = async () => {
+    console.log('runings----->');
+    try {
+      setIsRefreshing(true);
+      const response = await axios.get(`${baseApi}/auth/refresh-token`, {
+        withCredentials: true 
+      });
+      
+      const { token } = response.data;
+      
+      localStorage.setItem('token', token);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      
+      return token;
+    } catch (error) {
+      console.error('Token refresh failed:', error);
+      logout();
+      throw error;
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  const handleRequestError = async (error) => {
+    console.log('Error:', error);
+    const originalRequest = error.config;
+    
+    
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+      
+      try {
+        const newToken = await refreshAccessToken();
+        originalRequest.headers['Authorization'] = `Bearer ${newToken}`;
+        return axios(originalRequest);
+      } catch (refreshError) {
+        return Promise.reject(refreshError);
+      }
+    }
+    
+    return Promise.reject(error);
+  };
 
   useEffect(() => {
-    const interceptor = axios.interceptors.response.use(
-      (response) => response,
-      (error) => {
-        if (error.response?.status === 401) {
-          localStorage.removeItem('token');
-          localStorage.removeItem('user');
-          delete axios.defaults.headers.common['Authorization'];
-          setUser(null);
+    const requestInterceptor = axios.interceptors.request.use(
+      (config) => {
+        const token = localStorage.getItem('token');
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
         }
-        return Promise.reject(error);
-      }
+        return config;
+      },
+      (error) => Promise.reject(error)
+    );
+
+    const responseInterceptor = axios.interceptors.response.use(
+      (response) => response,
+      handleRequestError
     );
 
     return () => {
-      axios.interceptors.response.eject(interceptor);
+      axios.interceptors.request.eject(requestInterceptor);
+      axios.interceptors.response.eject(responseInterceptor);
     };
   }, []);
 
@@ -58,7 +106,7 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
       } finally {
         setLoading(false);
-        console.log('Authentication checkdjfdkj completed. User:', user, 'Loading:', false);
+        console.log('Authentication check completed. User:', user, 'Loading:', false);
       }
     };
     
@@ -70,6 +118,8 @@ export const AuthProvider = ({ children }) => {
       const response = await axios.post(`${baseApi}/auth/login`, {
         email,
         password
+      }, {
+        withCredentials: true
       });
       
       const { token, user } = response.data;
@@ -111,6 +161,11 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('user');
     delete axios.defaults.headers.common['Authorization'];
     setUser(null);
+    
+    
+    axios.post(`${baseApi}/auth/logout`, {}, { withCredentials: true }).catch(() => {
+      console.log('Logout failed');
+    });
   };
 
   const value = {
@@ -119,7 +174,9 @@ export const AuthProvider = ({ children }) => {
     register,
     logout,
     loading,
-    isAuthenticated: !!user
+    isRefreshing,
+    isAuthenticated: !!user,
+    refreshAccessToken
   };
 
   return (

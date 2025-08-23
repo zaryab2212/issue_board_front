@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { baseApi } from '../constants/baseApi';
 
-const useDebounce = (value, delay) => {
+const useDebounce = (value, delay=500) => {
   const [debouncedValue, setDebouncedValue] = useState(value);
 
   useEffect(() => {
@@ -27,7 +27,8 @@ const IssuesList = () => {
     status: '',
     priority: '',
     tags: '',
-    q: ''
+    q: '',
+    sortBy: ''
   });
   const [pagination, setPagination] = useState({
     page: 1,
@@ -36,10 +37,12 @@ const IssuesList = () => {
   });
 
   const debouncedSearchQuery = useDebounce(filters.q, 500);
+  const debouncedTagFilterQuery = useDebounce(filters.tags, 500);
+
 
   useEffect(() => {
     fetchIssues();
-  }, [debouncedSearchQuery, filters.status, filters.priority, filters.tags, pagination.page, pagination.limit]);
+  }, [debouncedSearchQuery, filters.status, filters.priority, debouncedTagFilterQuery, pagination.page, pagination.limit,filters.sortBy]);
 
   const fetchIssues = async () => {
     try {
@@ -48,7 +51,10 @@ const IssuesList = () => {
         page: pagination.page,
         limit: pagination.limit,
         ...filters,
-        q: debouncedSearchQuery 
+        sortBy: filters.sortBy.split('_')[0] || 'createdAt',
+        order: filters.sortBy.split('_')[1] || 'asc',
+        q: debouncedSearchQuery ,
+        tags:debouncedTagFilterQuery
       });
 
       const response = await axios.get(`${baseApi}/issues?${params}`);
@@ -62,6 +68,12 @@ const IssuesList = () => {
   };
 
   const handleFilterChange = (key, value) => {
+    console.log("key",key,value);
+    if(key === 'sortBy'){
+      setFilters(prev => ({ ...prev, sortBy: value}));
+      setPagination(prev => ({ ...prev, page: 1 }));
+      return;
+    }
     setFilters(prev => ({ ...prev, [key]: value }));
     setPagination(prev => ({ ...prev, page: 1 }));
   };
@@ -96,13 +108,13 @@ const IssuesList = () => {
 
       {/* Filters */}
       <div className="card p-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
           <input
             type="text"
             placeholder="Search..."
             value={filters.q}
             onChange={(e) => handleFilterChange('q', e.target.value)}
-            className="input-field"
+            className="input-field col-span-2"
           />
           <select
             value={filters.status}
@@ -124,6 +136,18 @@ const IssuesList = () => {
             <option value="medium">Medium</option>
             <option value="high">High</option>
           </select>
+          <select
+            value={filters.sortBy}
+            onChange={(e) => handleFilterChange('sortBy', e.target.value)}
+            className="input-field"
+          >
+            <option value="createdAt_asc">{"Created -> Asc"}</option>
+            <option value="createdAt_desc">{"Created -> Desc"}</option>
+            <option value="priority_asc">{"Priority -> Asc"}</option>
+            <option value="priority_desc">{"Priority -> Desc "}</option>
+
+          </select>
+    
           <input
             type="text"
             placeholder="Filter by tags..."
@@ -142,11 +166,12 @@ const IssuesList = () => {
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Priority</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tags</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Updated At</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {issues.map((issue) => (
+            {issues && issues?.length > 0 && issues?.map((issue) => (
               <tr key={issue._id} className="hover:bg-gray-50">
                 <td className="px-6 py-4">
                   <div className="text-sm font-medium text-gray-900">{issue.title}</div>
@@ -178,6 +203,9 @@ const IssuesList = () => {
                       </span>
                     ))}
                   </div>
+                </td>
+                <td className="px-6 py-4">
+                  {issue.updatedAt.split('T')[0]}
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex space-x-2">
