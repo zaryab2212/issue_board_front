@@ -49,7 +49,6 @@ const Register = () => {
     
     if (result.success) {
       setError('');
-      alert('Registration successful! Please login.');
       navigate('/login');
     } else {
       setError(result.message);
